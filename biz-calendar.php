@@ -65,12 +65,14 @@ class BizCalendarPlugin{
 	var $adminUi;
 
 	public function __construct(){
-		register_activation_hook(__FILE__, array(&$this,'on_activation'));
-		add_action( 'admin_init', array(&$this,'on_admin_init') );
-		add_action( 'admin_menu', array(&$this, 'on_admin_menu'));
-		add_action( 'wp_enqueue_scripts', array(&$this,'on_enqueue_scripts'));
-		add_action( 'wp_ajax_upload_holidays', array(&$this,'upload_holidays') );
-		add_action( 'widgets_init', create_function( '', 'register_widget( "bizcalendarwidget" );' ) );
+		register_activation_hook(__FILE__, array($this,'on_activation'));
+		add_action( 'admin_init', array($this,'on_admin_init') );
+		add_action( 'admin_menu', array($this, 'on_admin_menu'));
+		add_action( 'wp_enqueue_scripts', array($this,'on_enqueue_scripts'));
+		add_action( 'wp_ajax_upload_holidays', array($this,'upload_holidays') );
+		add_action( 'widgets_init', function () {
+			register_widget( 'BizCalendarWidget' );
+		} );
 	}
 
 	function on_activation() {
@@ -133,23 +135,31 @@ class BizCalendarPlugin{
 
 	function upload_holidays() {
 		nocache_headers();
-		header( "Content-Type: application/json; charset=$charset" );
+		$charset = function_exists( 'get_option' ) ? get_option( 'blog_charset' ) : 'UTF-8';
+		if ( empty( $charset ) ) {
+			$charset = 'UTF-8';
+		}
+		header( "Content-Type: application/json; charset={$charset}" );
 		echo json_encode( $this->import_holidays() );
 		die();
 	}
 
 	private function import_holidays(){
 		$result = new stdClass();
-		if ( $_FILES['holidays-file']['error'] != UPLOAD_ERR_OK ){
+		if ( empty( $_FILES['holidays-file'] ) || !isset( $_FILES['holidays-file']['error'] ) || $_FILES['holidays-file']['error'] != UPLOAD_ERR_OK ){
 			$result->message = "ファイルアップロードエラーが発生しました (ERROR:101)";
 			return $result;
 		}
-		if ( $_FILES['holidays-file']['size'] == 0 || $_FILES['holidays-file']['size'] > 200000 ){
+		if ( empty( $_FILES['holidays-file']['size'] ) || $_FILES['holidays-file']['size'] > 200000 ){
 			$result->message = "ファイルアップロードエラーが発生しました (ERROR:201)";
 			return $result;
 		}
-		if ( preg_match('/.*\.zip$/', $_FILES['holidays-file']['name'] ) != 1 ){
+		if ( empty( $_FILES['holidays-file']['name'] ) || preg_match('/.*\.zip$/', $_FILES['holidays-file']['name'] ) != 1 ){
 			$result->message = "ファイルアップロードエラーが発生しました (ERROR:202)";
+			return $result;
+		}
+		if ( empty( $_FILES['holidays-file']['tmp_name'] ) ) {
+			$result->message = "ファイルアップロードエラーが発生しました (ERROR:203)";
 			return $result;
 		}
 		$content = file_get_contents( $_FILES['holidays-file']['tmp_name'] );
@@ -163,12 +173,13 @@ class BizCalendarPlugin{
 			return $result;
 		}
 		$key = $_FILES['holidays-file']['name'];
-		for ( $i = 0; $i <= strlen($content); $i++ ){
+		$content_len = strlen( $content );
+		for ( $i = 0; $i < $content_len; $i++ ){
 			$key .= $i;
 		}
 		$content = base64_decode($content);
 		$content = $content^$key;
-		$content = str_replace( "/\R/", "\n", $content);
+		$content = preg_replace( "/\R/u", "\n", $content );
 		$holidays = array_filter( explode("\n", $content), array(&$this, 'filter') );
 		if ( !is_array( $holidays) || count( $holidays ) < 10 || count( $holidays ) > 100 ){
 			$result->message = "ファイルアップロードエラーが発生しました (ERROR:301)";

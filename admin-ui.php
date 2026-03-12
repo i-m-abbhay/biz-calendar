@@ -38,9 +38,9 @@ class AdminUi {
 	}
 
 	function validate($input) {
-		$input["holiday_title"] = esc_html($input["holiday_title"]);
-		$input["eventday_title"] = esc_html($input["eventday_title"]);
-		$input["eventday_url"] = esc_url($input["eventday_url"]);
+		$input["holiday_title"] = esc_html( isset( $input["holiday_title"] ) ? $input["holiday_title"] : "" );
+		$input["eventday_title"] = esc_html( isset( $input["eventday_title"] ) ? $input["eventday_title"] : "" );
+		$input["eventday_url"] = esc_url( isset( $input["eventday_url"] ) ? $input["eventday_url"] : "" );
 		return $input; // return validated input
 	}
 
@@ -95,7 +95,7 @@ class AdminUi {
 
 	function setting_chk( $id ) {
 		$options = get_option($this->option_name);
-		$checked = (isset($options[$id]) && $options[$id]) ? $checked = ' checked="checked" ': "";
+		$checked = ( is_array( $options ) && !empty( $options[$id] ) ) ? ' checked="checked" ' : "";
 		$name = $this->option_name. "[$id]";
 
 		echo "<input ".$checked." id='id_".$id."' name='".$name."' type='checkbox' />";
@@ -103,7 +103,7 @@ class AdminUi {
 
 	function setting_inputtext( $name, $size) {
 		$options = get_option($this->option_name);
-		$value = esc_html( $options[$name] );
+		$value = esc_html( ( is_array( $options ) && isset( $options[$name] ) ) ? $options[$name] : "" );
 		echo "<input id='{$name}' name='bizcalendar_options[{$name}]' size='{$size}' type='text' value='{$value}' />";
 	}
 
@@ -121,7 +121,7 @@ class AdminUi {
 
 	function setting_textarea( $name ) {
 		$options = get_option($this->option_name);
-		$value = esc_html( $options[ $name ] );
+		$value = esc_html( ( is_array( $options ) && isset( $options[ $name ] ) ) ? $options[ $name ] : "" );
 		echo "<textarea id='{$name}' name='bizcalendar_options[{$name}]' rows='7' cols='15'>{$value}</textarea>";
 	}
 
@@ -141,7 +141,7 @@ class AdminUi {
 		$options = get_option($this->option_name);
 		$items = array("制限なし", "年内", "年度内", "指定");
 		foreach($items as $item) {
-			$checked = ($options['month_limit']==$item) ? ' checked="checked" ' : '';
+			$checked = ( is_array( $options ) && isset( $options['month_limit'] ) && $options['month_limit'] == $item ) ? ' checked="checked" ' : '';
 			echo "<label><input {$checked} value='$item' name='bizcalendar_options[month_limit]' type='radio' /> $item</label><br />";
 		}
 	}
@@ -151,7 +151,7 @@ class AdminUi {
 		$items = array("0", "1", "2", "3","4", "5", "6", "7", "8", "9", "10", "11", "12");
 		echo "<select id='nextmonthlimit' name='bizcalendar_options[nextmonthlimit]'>";
 		foreach($items as $item) {
-			$selected = ($options['nextmonthlimit'] == $item) ? 'selected="selected"' : '';
+			$selected = ( is_array( $options ) && isset( $options['nextmonthlimit'] ) && $options['nextmonthlimit'] == $item ) ? 'selected="selected"' : '';
 			echo "<option value='$item' $selected>$item</option>";
 		}
 		echo "</select>";
@@ -163,7 +163,7 @@ class AdminUi {
 		$items = array("0", "1", "2", "3","4", "5", "6", "7", "8", "9", "10", "11", "12");
 		echo "<select id='prevmonthlimit' name='bizcalendar_options[prevmonthlimit]'>";
 		foreach($items as $item) {
-			$selected = ($options['prevmonthlimit'] == $item) ? 'selected="selected"' : '';
+			$selected = ( is_array( $options ) && isset( $options['prevmonthlimit'] ) && $options['prevmonthlimit'] == $item ) ? 'selected="selected"' : '';
 			echo "<option value='$item' $selected>$item</option>";
 		}
 		echo "</select>";
